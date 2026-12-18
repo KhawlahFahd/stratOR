@@ -57,14 +57,40 @@ strat_or <- function(model,
     stop("Exposure and modifier must be different variables.")
   }
 
-  if (!is.numeric(model_data[[exposure]]) ||
-      !setequal(unique(model_data[[exposure]]), c(0, 1))) {
-    stop("The exposure must be numeric and coded as 0 and 1.")
+ # Extract exposure and modifier variables
+
+x <- model_data[[exposure]]
+
+z <- model_data[[modifier]]
+
+# Validate exposure and identify comparison groups
+
+if (is.factor(x)) {
+
+  if (nlevels(x) != 2) {
+    stop("The exposure factor must have exactly two levels.")
   }
 
-  if (!is.numeric(model_data[[modifier]])) {
-    stop("The modifier must be numeric in this version.")
-  }
+  exposure_levels <- levels(x)
+
+} else if (is.numeric(x) &&
+           setequal(unique(x), c(0, 1))) {
+
+  exposure_levels <- c(0, 1)
+
+} else {
+
+  stop("Exposure must be a binary factor or numeric 0/1.")
+
+}
+
+# Validate modifier
+
+if (!is.factor(z) && !is.numeric(z)) {
+
+  stop("Modifier must be a factor or numeric variable.")
+
+}
 
   # Check for the exposure-modifier interaction
 
@@ -78,18 +104,49 @@ strat_or <- function(model,
     stop("The model must include an exposure-modifier interaction.")
   }
 
-  # --------------------------------------------------------
-  # 3. Create comparison datasets
-  # --------------------------------------------------------
+ # --------------------------------------------------------
+# 3. Create comparison datasets
+# --------------------------------------------------------
+
+# Handle categorical modifiers
+
+if (is.factor(z)) {
 
   if (is.null(values)) {
 
-    observed_values <- sort(unique(model_data[[modifier]]))
+    values <- levels(z)
+
+  }
+
+  if (length(values) == 0 ||
+      !all(values %in% levels(z))) {
+
+    stop("Specified values must match the modifier levels.")
+
+  }
+
+  values <- factor(
+    values,
+    levels = levels(z),
+    ordered = is.ordered(z)
+  )
+
+} else {
+
+  # Handle numeric modifiers
+
+  if (is.null(values)) {
+
+    observed_values <- sort(unique(z))
 
     if (length(observed_values) == 2) {
+
       values <- observed_values
+
     } else {
+
       stop("Specify values for the numeric modifier.")
+
     }
 
   }
@@ -97,23 +154,32 @@ strat_or <- function(model,
   if (!is.numeric(values) ||
       length(values) == 0 ||
       any(!is.finite(values))) {
+
     stop("values must contain finite numeric values.")
+
   }
 
-  data_0 <- model_data[
-    rep(1, length(values)),
-    ,
-    drop = FALSE
-  ]
+}
 
-  data_0[[exposure]] <- 0
+# Create comparison datasets
 
-  data_0[[modifier]] <- values
+data_0 <- model_data[
+  rep(1, length(values)),
+  ,
+  drop = FALSE
+]
 
-  data_1 <- data_0
+# Reference exposure group
 
-  data_1[[exposure]] <- 1
+data_0[[exposure]][] <- exposure_levels[1]
 
+data_0[[modifier]] <- values
+
+# Comparison exposure group
+
+data_1 <- data_0
+
+data_1[[exposure]][] <- exposure_levels[2]
   # --------------------------------------------------------
   # 4. Construct the contrast matrix
   # --------------------------------------------------------
@@ -168,7 +234,9 @@ strat_or <- function(model,
 
     modifier_value = values,
 
-    contrast = rep("1 vs 0", length(values)),
+    contrast = rep(
+  paste(exposure_levels[2], "vs", exposure_levels[1]),
+  length(values)),
 
     log_or = log_or,
 
