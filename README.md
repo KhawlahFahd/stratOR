@@ -13,6 +13,7 @@ remotes::install_github("KhawlahFahd/stratOR", upgrade = "never")
 ```r
 library(stratOR)
 ?strat_or
+?plot_strat_or
 ```
 
 ## Does the association vary by employment status?
@@ -60,17 +61,25 @@ by_age <- strat_or(fit_age, "x", "age", values = seq(30, 70, 10))
 by_age
 ```
 
-The estimated ORs at ages 30, 50 and 70 are 1, 2 and 4. Use the returned columns directly for a plot in base R.
+The estimated ORs at ages 30, 50 and 70 are 1, 2 and 4.
+
+## Plot the results
+
+`plot_strat_or()` draws any `strat_or()` table. A factor modifier gives a forest plot with the printed estimates beside each row.
 
 ```r
-with(by_age, {
-  plot(modifier_value, odds_ratio, type = "b", pch = 19, log = "y",
-       ylim = range(conf_low, conf_high), xlab = "Age (years)",
-       ylab = "Odds ratio (95% CI)", col = "#006F71")
-  segments(modifier_value, conf_low, modifier_value, conf_high, col = "#006F71")
-  abline(h = 1, lty = 2, col = "grey45")
-})
+plot_strat_or(out, ylab = "Employment status",
+              main = "Unmet healthcare need by disorder status")
 ```
+
+A continuous modifier gives a curve with a shaded confidence band. Request a fine grid of values for a smooth band.
+
+```r
+by_age_fine <- strat_or(fit_age, "x", "age", values = seq(30, 70, by = 1))
+plot_strat_or(by_age_fine, xlab = "Age (years)")
+```
+
+Odds ratios are on a log scale, so an OR of 2 and an OR of 0.5 sit the same distance from the dashed line at OR = 1. The axis label shows the comparison and the confidence level used in `strat_or()`. Use `col`, `show_values = FALSE`, `ref_line = FALSE` or `type = "forest"` to change the display, and see `?plot_strat_or` for details. Bands and intervals are pointwise.
 
 ## Read the output
 
@@ -96,6 +105,6 @@ For each modifier value, subtract the reference model-matrix row from the expose
 
 ## Development
 
-From the package root with `devtools` and `testthat` installed, run `devtools::test()` and `devtools::check(manual = FALSE)`. The tests cover known cell counts, changing reference levels, numeric modifiers, covariate adjustment and invalid inputs.
+From the package root with `devtools` and `testthat` installed, run `devtools::test()` and `devtools::check(manual = FALSE)`. The tests cover known cell counts, changing reference levels, numeric modifiers, covariate adjustment, invalid inputs and both plot types.
 
 Khawlah Alshammari and Norah Alotaibi · MIT license

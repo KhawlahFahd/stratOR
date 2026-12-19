@@ -27,7 +27,9 @@ numeric codes represent categories.}
 A data frame containing \code{modifier_value}, \code{contrast}, \code{log_or},
 \code{se} (standard error of the log odds ratio), \code{odds_ratio}, \code{conf_low},
 \code{conf_high}, and \code{p_value}. The two-sided Wald test in each row tests
-OR = 1 within that stratum. It does not test the interaction.
+OR = 1 within that stratum. It does not test the interaction. The
+confidence level is kept in the \code{conf_level} attribute. Pass the result
+to \code{\link[=plot_strat_or]{plot_strat_or()}} to draw it.
 }
 \description{
 Compare the odds of the modeled event between two exposure groups at each

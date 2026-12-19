@@ -26,7 +26,9 @@
 #' @return A data frame containing `modifier_value`, `contrast`, `log_or`,
 #'   `se` (standard error of the log odds ratio), `odds_ratio`, `conf_low`,
 #'   `conf_high`, and `p_value`. The two-sided Wald test in each row tests
-#'   OR = 1 within that stratum. It does not test the interaction.
+#'   OR = 1 within that stratum. It does not test the interaction. The
+#'   confidence level is kept in the `conf_level` attribute. Pass the result
+#'   to [plot_strat_or()] to draw it.
 #'
 #' @examples
 #' d <- data.frame(
@@ -162,7 +164,8 @@ strat_or <- function(model, exposure, modifier, values = NULL, conf_level = 0.95
   critical <- stats::qnorm((1 - conf_level) / 2, lower.tail = FALSE)
 
   # 6. Keep full precision for plotting, further calculations and tests.
-  data.frame(
+  #    The confidence level is stored so plot_strat_or() can label intervals.
+  out <- data.frame(
     modifier_value = unname(values),
     contrast = paste(exposure_levels[2L], "vs", exposure_levels[1L]),
     log_or = log_or,
@@ -172,4 +175,6 @@ strat_or <- function(model, exposure, modifier, values = NULL, conf_level = 0.95
     conf_high = exp(log_or + critical * se),
     p_value = 2 * stats::pnorm(-abs(log_or / se))
   )
+  attr(out, "conf_level") <- conf_level
+  out
 }

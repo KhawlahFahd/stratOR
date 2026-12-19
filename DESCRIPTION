@@ -8,12 +8,15 @@ Authors@R:
 Description: Estimates conditional odds ratios for a binary exposure at
     specified values of a categorical or continuous effect modifier.
     Model matrix contrasts yield log odds ratios, standard errors, pointwise
-    confidence intervals and two-sided Wald tests in a table for plotting.
+    confidence intervals and two-sided Wald tests in a table. A plotting
+    function draws them as a forest plot or a curve with a confidence band.
 License: MIT + file LICENSE
 Encoding: UTF-8
 Roxygen: list(markdown = TRUE)
 Config/roxygen2/version: 8.1.1
 Imports:
+    graphics,
+    grDevices,
     stats
 Suggests:
     testthat (>= 3.0.0)
