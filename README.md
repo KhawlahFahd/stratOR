@@ -1,2 +1,101 @@
 # stratOR
-An R package for estimating and visualizing conditional odds ratios from logistic regression models with interaction terms.
+
+**What is the odds ratio within each group?** In a logistic regression with an interaction, exponentiating the exposure coefficient alone can leave that question unanswered. `strat_or()` uses one fitted model to compare two exposure levels at each value of a modifier. It returns a table with the direction of the comparison, odds ratios, confidence intervals and Wald p-values.
+
+## Install
+
+```r
+# Run once if needed
+if (!requireNamespace("remotes", quietly = TRUE)) install.packages("remotes")
+remotes::install_github("KhawlahFahd/stratOR", upgrade = "never")
+```
+
+```r
+library(stratOR)
+?strat_or
+```
+
+## Does the association vary by employment status?
+
+Each row below represents 100 people. These are synthetic counts of people reporting unmet healthcare needs. The first column inside `cbind()` gives the event count, and the second gives the count without the event.
+
+```r
+library(stratOR)
+d <- data.frame(
+  disorder = factor(rep(c("No", "Yes"), 3), levels = c("No", "Yes")),
+  employment = factor(rep(c("Employed", "Unemployed", "Retired"), each = 2),
+                      levels = c("Employed", "Unemployed", "Retired")),
+  unmet = c(10, 25, 20, 50, 25, 40)
+)
+fit <- glm(cbind(unmet, 100 - unmet) ~ disorder * employment,
+           family = binomial(), data = d)
+out <- strat_or(fit, exposure = "disorder", modifier = "employment")
+out
+```
+
+| Employment | Comparison | OR | 95% Wald CI |
+|---|---|---:|---:|
+| Employed | Yes vs No | 3.00 | 1.36 to 6.64 |
+| Unemployed | Yes vs No | 4.00 | 2.14 to 7.49 |
+| Retired | Yes vs No | 2.00 | 1.09 to 3.66 |
+
+Among retired people in this example, those with a disorder have twice the odds of reporting an unmet need compared with those without a disorder. The same result follows from the counts, (40/60) / (25/75) = 2. An odds ratio of 2 does not imply a doubling of probability.
+
+Request a single level and a 90% confidence interval with the same model.
+
+```r
+strat_or(fit, "disorder", "employment", values = "Retired", conf_level = 0.90)
+```
+
+## Evaluate a continuous modifier
+
+In this second synthetic example, each row represents 120 people. Age enters the model as a numeric predictor. Values at ages 40 and 60 are interpolated using the fitted interaction.
+
+```r
+ages <- data.frame(x = rep(0:1, 3), age = rep(c(30, 50, 70), each = 2),
+                   events = c(24, 24, 24, 40, 24, 60))
+fit_age <- glm(cbind(events, 120 - events) ~ x * age,
+               family = binomial(), data = ages)
+by_age <- strat_or(fit_age, "x", "age", values = seq(30, 70, 10))
+by_age
+```
+
+The estimated ORs at ages 30, 50 and 70 are 1, 2 and 4. Use the returned columns directly for a plot in base R.
+
+```r
+with(by_age, {
+  plot(modifier_value, odds_ratio, type = "b", pch = 19, log = "y",
+       ylim = range(conf_low, conf_high), xlab = "Age (years)",
+       ylab = "Odds ratio (95% CI)", col = "#006F71")
+  segments(modifier_value, conf_low, modifier_value, conf_high, col = "#006F71")
+  abline(h = 1, lty = 2, col = "grey45")
+})
+```
+
+## Read the output
+
+| Column | Meaning |
+|---|---|
+| `modifier_value` | Factor level or numeric value at which the OR was estimated |
+| `contrast` | Numerator versus denominator exposure group |
+| `log_or`, `se` | Estimated log odds ratio and its standard error |
+| `odds_ratio` | Exponentiated log odds ratio |
+| `conf_low`, `conf_high` | Lower and upper pointwise Wald confidence limits |
+| `p_value` | Two-sided Wald test of OR = 1 at this modifier value |
+
+A row's p-value does not test whether the ORs differ between groups. Testing for interaction requires a separate comparison of terms.
+
+## Model requirements and method
+
+- Fit a full-rank binomial logit model with `glm()`. Retain its model frame and check for convergence, separation and sparse cells.
+- The exposure is numeric 0/1 or a two-level factor. The comparison is 1 versus 0 or the second factor level versus the first. Set the factor order before fitting.
+- Use `exposure * modifier` in the formula. Add adjustment variables as ordinary predictors. Other interactions involving the exposure, offsets and transformations inside the formula are unsupported.
+- Factor modifiers default to all levels. Both values of a numeric binary modifier are used by default. Supply `values` for continuous modifiers. Check the observed range and data support in both exposure groups.
+
+For each modifier value, subtract the reference model-matrix row from the exposed row to obtain a contrast L. The log OR is L times the coefficient vector. Its variance is L V L-transpose, using the fitted covariance matrix V. Holding the other predictors fixed makes their additive contributions cancel.
+
+## Development
+
+From the package root with `devtools` and `testthat` installed, run `devtools::test()` and `devtools::check(manual = FALSE)`. The tests cover known cell counts, changing reference levels, numeric modifiers, covariate adjustment and invalid inputs.
+
+Khawlah Alshammari and Norah Alotaibi · MIT license

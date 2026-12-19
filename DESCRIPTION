@@ -1,16 +1,20 @@
 Package: stratOR
-Title: Estimation and Visualization of Conditional Odds Ratios
+Title: Conditional Odds Ratios for Logistic Regression Interactions
 Version: 0.0.0.9000
-Authors@R: 
-    c(person("Khawlah", "Alshammari",email = "khawlah.alshammari@mail.utoronto.ca", role = c("aut", "cre")),
+Authors@R:
+    c(person("Khawlah", "Alshammari", email = "khawlah.alshammari@mail.utoronto.ca",
+             role = c("aut", "cre")),
       person("Norah", "Alotaibi", role = "aut"))
-Description: Estimates and visualizes conditional odds ratios from logistic regression models containing interaction terms. Supports categorical and continuous effect modifiers and provides standard errors, confidence intervals, and p-values using the estimated variance-covariance matrix of the regression coefficients.
+Description: Estimates conditional odds ratios for a binary exposure at
+    specified values of a categorical or continuous effect modifier.
+    Model matrix contrasts yield log odds ratios, standard errors, pointwise
+    confidence intervals and two-sided Wald tests in a table for plotting.
 License: MIT + file LICENSE
-Config/roxygen2/version: 8.1.1
 Encoding: UTF-8
 Roxygen: list(markdown = TRUE)
-Suggests: 
+Config/roxygen2/version: 8.1.1
+Imports:
+    stats
+Suggests:
     testthat (>= 3.0.0)
 Config/testthat/edition: 3
-Imports: 
-    stats
