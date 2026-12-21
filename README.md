@@ -1,6 +1,8 @@
 # stratOR
 
-**What is the odds ratio within each group?** In a logistic regression with an interaction, exponentiating the exposure coefficient alone can leave that question unanswered. `strat_or()` uses one fitted model to compare two exposure levels at each value of a modifier. It returns a table with the direction of the comparison, odds ratios, confidence intervals and Wald p-values.
+**What is the odds ratio within each group?** In a logistic regression model with an interaction, each group’s odds ratio can depend on a different combination of coefficients. With many categories, it can be tedious to combine the right coefficients by hand and account for their covariance when calculating confidence intervals.
+
+`strat_or()` automates these calculations using one fitted model. It compares two exposure groups at each level of a categorical modifier or at selected values of a continuous modifier. The table shows the direction of comparison, conditional odds ratios, confidence intervals and two-sided Wald p-values.
 
 ## Install
 
@@ -16,9 +18,9 @@ library(stratOR)
 ?plot_strat_or
 ```
 
-## Does the association vary by employment status?
+## What is the odds ratio within each employment group?
 
-Each row below represents 100 people. These are synthetic counts of people reporting unmet healthcare needs. The first column inside `cbind()` gives the event count, and the second gives the count without the event.
+Within each employment group, we compare the odds of reporting an unmet healthcare need for people with a mental health disorder (`Yes`) versus those without one (`No`). Each row of this synthetic dataset represents 100 people. The two columns in `cbind()` count those who reported an unmet need and those who did not, respectively.
 
 ```r
 library(stratOR)
